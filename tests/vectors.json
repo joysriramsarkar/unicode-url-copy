@@ -1,0 +1,219 @@
+[
+  {
+    "id": "bn-wikipedia-mount-rushmore",
+    "category": "Bengali",
+    "input": "https://bn.wikipedia.org/wiki/%E0%A6%AE%E0%A6%BE%E0%A6%89%E0%A6%A8%E0%A7%8D%E0%A6%9F_%E0%A6%B0%E0%A6%BE%E0%A6%B6%E0%A6%AE%E0%A7%8B%E0%A6%B0",
+    "expected": "https://bn.wikipedia.org/wiki/মাউন্ট_রাশমোর",
+    "note": "The motivating Bengali Wikipedia example; all encoded Bengali UTF-8 is rendered as Unicode."
+  },
+  {
+    "id": "bn-conjunct-kshamata",
+    "category": "Bengali conjunct",
+    "input": "https://example.test/wiki/%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%AE%E0%A6%A4%E0%A6%BE",
+    "expected": "https://example.test/wiki/ক্ষমতা",
+    "note": "Tests Bengali virama-based conjunct formation (ক্ষ)."
+  },
+  {
+    "id": "bn-combining-and-joiner",
+    "category": "Bengali shaping",
+    "input": "https://example.test/%E0%A6%95%E0%A7%8D%E2%80%8D%E0%A6%B7%E0%A6%AE%E0%A6%A4%E0%A6%BE",
+    "expected": "https://example.test/ক্‍ষমতা",
+    "note": "Keeps the Indic virama, the U+200D ZERO WIDTH JOINER and the conjunct sequence intact (ক + ্ + ZWJ + ষ). Filters must not strip join controls needed for shaping."
+  },
+  {
+    "id": "zh-chinese",
+    "category": "Chinese",
+    "input": "https://example.test/wiki/%E4%B8%AD%E6%96%87%E9%A1%B5%E9%9D%A2",
+    "expected": "https://example.test/wiki/中文页面",
+    "note": "Simplified Chinese path."
+  },
+  {
+    "id": "ja-japanese",
+    "category": "Japanese",
+    "input": "https://example.test/wiki/%E6%97%A5%E6%9C%AC%E8%AA%9E",
+    "expected": "https://example.test/wiki/日本語",
+    "note": "Japanese kanji path."
+  },
+  {
+    "id": "ko-korean",
+    "category": "Korean",
+    "input": "https://example.test/wiki/%ED%95%9C%EA%B5%AD%EC%96%B4",
+    "expected": "https://example.test/wiki/한국어",
+    "note": "Hangul syllable path."
+  },
+  {
+    "id": "ar-arabic",
+    "category": "Arabic",
+    "input": "https://example.test/wiki/%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9",
+    "expected": "https://example.test/wiki/العربية",
+    "note": "Arabic script path; directionality remains a browser display concern."
+  },
+  {
+    "id": "ru-cyrillic",
+    "category": "Cyrillic",
+    "input": "https://example.test/wiki/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9",
+    "expected": "https://example.test/wiki/Русский",
+    "note": "Cyrillic path."
+  },
+  {
+    "id": "reserved-escapes",
+    "category": "Reserved characters",
+    "input": "https://example.test/a%2Fb?q=x%3Fy%23z%20w&p=%25",
+    "expected": "https://example.test/a%2Fb?q=x%3Fy%23z%20w&p=%25",
+    "note": "Encoded slash, question mark, hash, space and percent remain escaped."
+  },
+  {
+    "id": "double-encoding",
+    "category": "Double encoding",
+    "input": "https://example.test/%25E0%25A6%25AE",
+    "expected": "https://example.test/%25E0%25A6%25AE",
+    "note": "Never decode percent escapes twice."
+  },
+  {
+    "id": "invalid-utf8-overlong",
+    "category": "Malformed UTF-8",
+    "input": "https://example.test/%C0%AF",
+    "expected": "https://example.test/%C0%AF",
+    "note": "Overlong UTF-8 remains encoded."
+  },
+  {
+    "id": "malformed-percent",
+    "category": "Malformed percent escape",
+    "input": "https://example.test/%E0%A6%G1",
+    "expected": "https://example.test/%E0%A6%G1",
+    "note": "Malformed percent sequence is preserved."
+  },
+  {
+    "id": "bidi-control-remains-escaped",
+    "category": "Bidi security",
+    "input": "https://example.test/%E2%80%AEabc",
+    "expected": "https://example.test/%E2%80%AEabc",
+    "note": "U+202E RIGHT-TO-LEFT OVERRIDE is not decoded by the reference implementation."
+  },
+  {
+    "id": "authority-not-decoded",
+    "category": "IDN security boundary",
+    "input": "https://xn--mgbh0fb.example/%E0%A6%AE",
+    "expected": "https://xn--mgbh0fb.example/ম",
+    "note": "Authority is left to the browser's IDN spoof-checking formatter; path UTF-8 is decoded."
+  },
+  {
+    "id": "query-and-fragment",
+    "category": "URL components",
+    "input": "https://example.test/search?q=%E0%A6%AC%E0%A6%BE%E0%A6%82%E0%A6%B2%E0%A6%BE#%E0%A6%AB%E0%A6%B2",
+    "expected": "https://example.test/search?q=বাংলা#ফল",
+    "note": "Safe encoded UTF-8 in query and fragment is decoded."
+  },
+  {
+    "id": "emoji-four-byte-utf8",
+    "category": "Emoji",
+    "input": "https://example.test/%F0%9F%98%80",
+    "expected": "https://example.test/😀",
+    "note": "Four-byte UTF-8 (U+1F600) is decoded; the decoder must handle sequences beyond three bytes."
+  },
+  {
+    "id": "hi-devanagari-conjunct",
+    "category": "Devanagari conjunct",
+    "input": "https://example.test/wiki/%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%A4%E0%A5%8D%E0%A4%B0%E0%A4%BF%E0%A4%AF",
+    "expected": "https://example.test/wiki/क्षत्रिय",
+    "note": "Devanagari virama conjuncts and vowel signs survive intact."
+  },
+  {
+    "id": "lowercase-hex-escapes",
+    "category": "Hex case",
+    "input": "https://example.test/%e0%a6%ae%e0%a6%be",
+    "expected": "https://example.test/মা",
+    "note": "Lowercase hex digits in percent escapes are accepted and decoded the same as uppercase."
+  },
+  {
+    "id": "mixed-ascii-escape-inside-run",
+    "category": "Mixed run",
+    "input": "https://example.test/%E0%A6%AE%2F%E0%A6%AE",
+    "expected": "https://example.test/ম%2Fম",
+    "note": "An ASCII reserved escape inside a run of non-ASCII escapes stays encoded while its neighbours decode."
+  },
+  {
+    "id": "truncated-utf8-at-end",
+    "category": "Malformed UTF-8",
+    "input": "https://example.test/%E0%A6",
+    "expected": "https://example.test/%E0%A6",
+    "note": "An incomplete UTF-8 sequence at the end of the string is preserved verbatim, not lossily replaced."
+  },
+  {
+    "id": "lone-continuation-byte",
+    "category": "Malformed UTF-8",
+    "input": "https://example.test/%AEabc",
+    "expected": "https://example.test/%AEabc",
+    "note": "A lone UTF-8 continuation byte has no leading byte and stays encoded."
+  },
+  {
+    "id": "private-use-remains-escaped",
+    "category": "Private use",
+    "input": "https://example.test/%EE%80%80",
+    "expected": "https://example.test/%EE%80%80",
+    "note": "U+E000 (private use) is not rendered by the reference formatter; browsers follow their own display policy, but a conservative formatter keeps it escaped."
+  },
+  {
+    "id": "noncharacter-remains-escaped",
+    "category": "Noncharacters",
+    "input": "https://example.test/%EF%BF%BE",
+    "expected": "https://example.test/%EF%BF%BE",
+    "note": "U+FFFE is a Unicode noncharacter and stays encoded."
+  },
+  {
+    "id": "bidi-isolate-remains-escaped",
+    "category": "Bidi security",
+    "input": "https://example.test/%E2%81%A6abc",
+    "expected": "https://example.test/%E2%81%A6abc",
+    "note": "U+2066 LEFT-TO-RIGHT ISOLATE is a format (bidi) control and stays encoded in the reference formatter."
+  },
+  {
+    "id": "fa-zwnj-shaping-preserved",
+    "category": "Persian ZWNJ shaping",
+    "input": "https://example.test/wiki/%D9%85%DB%8C%E2%80%8C%D8%AE%D9%88%D8%A7%D9%87%D9%85",
+    "expected": "https://example.test/wiki/می‌خواهم",
+    "note": "U+200C ZERO WIDTH NON-JOINER between Arabic-script letters is preserved for correct shaping."
+  },
+  {
+    "id": "he-hebrew",
+    "category": "Hebrew",
+    "input": "https://example.test/wiki/%D7%99%D7%A9%D7%A8%D7%90%D7%9C",
+    "expected": "https://example.test/wiki/ישראל",
+    "note": "Hebrew right-to-left script path is decoded; direction handling remains a display concern."
+  },
+  {
+    "id": "combining-acute-preserved",
+    "category": "Combining mark",
+    "input": "https://example.test/cafe%CC%81",
+    "expected": "https://example.test/café",
+    "note": "A combining acute accent (U+0301, category Mn) is preserved in its decomposed sequence, not stripped or recomposed silently."
+  },
+  {
+    "id": "authority-userinfo-and-port-not-decoded",
+    "category": "IDN security boundary",
+    "input": "https://user%40name@xn--mgbh0fb.example:8443/%E0%A6%AE",
+    "expected": "https://user%40name@xn--mgbh0fb.example:8443/ম",
+    "note": "User-info, host and port (the whole authority) stay untouched; only the path decodes."
+  },
+  {
+    "id": "uppercase-scheme-preserved",
+    "category": "Scheme handling",
+    "input": "HTTPS://example.test/%E0%A6%AE?q=%E0%A6%AC",
+    "expected": "HTTPS://example.test/ম?q=ব",
+    "note": "Scheme and host case are preserved verbatim; path and query decode normally."
+  },
+  {
+    "id": "control-escapes-remain-encoded",
+    "category": "Controls",
+    "input": "https://example.test/a%0D%0Ab%09c",
+    "expected": "https://example.test/a%0D%0Ab%09c",
+    "note": "Encoded CR, LF and TAB stay encoded; the formatter never injects literal control characters into copied text."
+  },
+  {
+    "id": "trailing-percent-malformed",
+    "category": "Malformed percent escape",
+    "input": "https://example.test/%E0%A6%AE%",
+    "expected": "https://example.test/ম%",
+    "note": "A trailing lone percent sign (no hex pair) is preserved while the valid sequence before it decodes."
+  }
+]

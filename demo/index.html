@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unicode URL Copy — reference demo</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5;
+    margin: 0 auto;
+    max-width: 52rem;
+    padding: 2rem 1rem 3rem;
+  }
+  h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+  .tagline { margin-top: 0; opacity: .85; }
+  label { display: block; font-weight: 600; margin: 1.25rem 0 .35rem; }
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    font: inherit;
+    padding: .6rem;
+    border-radius: .5rem;
+    border: 1px solid GrayText;
+  }
+  .samples { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+  button {
+    font: inherit;
+    padding: .4rem .9rem;
+    border-radius: 999px;
+    border: 1px solid GrayText;
+    cursor: pointer;
+  }
+  button:hover { filter: brightness(1.15); }
+  #copy { margin-top: .75rem; font-weight: 600; }
+  #status { min-height: 1.5em; margin-left: .5rem; }
+  .note {
+    border: 1px solid GrayText;
+    border-radius: .5rem;
+    padding: .75rem 1rem;
+    margin-top: 1.5rem;
+  }
+  code { font-size: .95em; }
+</style>
+</head>
+<body>
+  <h1>Unicode URL Copy — reference demo</h1>
+  <p class="tagline" lang="bn">ব্রাউজারের Address Bar-এ যে পাঠযোগ্য Unicode URL দেখা যায়, ঠিক সেটিই যেন কপি পাওয়া যায়।</p>
+
+  <p>
+    Paste or type a percent-encoded URL. The readable form below is produced by the
+    same reference formatter that the Python implementation is tested against
+    (<code>reference/javascript/unicode_url_copy.mjs</code>). Safe non-ASCII UTF-8
+    sequences become Unicode text; reserved escapes such as
+    <code>%2F</code>, <code>%3F</code>, <code>%23</code>, <code>%20</code> and
+    <code>%25</code> stay encoded, and the authority (host and user-info) is left
+    untouched for the browser&rsquo;s own IDN policy.
+  </p>
+
+  <label for="input">Encoded URL</label>
+  <textarea id="input" dir="ltr" rows="3" spellcheck="false"
+    placeholder="https://bn.wikipedia.org/wiki/%E0%A6%AE%E0%A6%BE%E0%A6%89%E0%A6%A8%E0%A7%8D%E0%A6%9F_%E0%A6%B0%E0%A6%BE%E0%A6%B6%E0%A6%AE%E0%A7%8B%E0%A6%B0"></textarea>
+
+  <div class="samples" aria-label="Examples">
+    <button type="button" data-sample="https://bn.wikipedia.org/wiki/%E0%A6%AE%E0%A6%BE%E0%A6%89%E0%A6%A8%E0%A7%8D%E0%A6%9F_%E0%A6%B0%E0%A6%BE%E0%A6%B6%E0%A6%AE%E0%A7%8B%E0%A6%B0">Bengali Wikipedia</button>
+    <button type="button" data-sample="https://example.test/wiki/%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%AE%E0%A6%A4%E0%A6%BE">বাংলা যুক্তবর্ণ</button>
+    <button type="button" data-sample="https://example.test/a%2Fb?q=x%3Fy%23z%20w&amp;p=%25">Reserved escapes kept</button>
+    <button type="button" data-sample="https://example.test/wiki/%E4%B8%AD%E6%96%87%E9%A1%B5%E9%9D%A2">中文页面</button>
+  </div>
+
+  <label for="output">Readable text for <code>text/plain</code></label>
+  <textarea id="output" dir="ltr" rows="3" readonly spellcheck="false"></textarea>
+  <div>
+    <button type="button" id="copy">Copy readable URL</button>
+    <span id="status" role="status" aria-live="polite"></span>
+  </div>
+
+  <div class="note">
+    <strong>Scope of this demo.</strong> This page only converts text that you enter
+    here. It does not — and, as a web page, cannot — change how Chrome, Firefox or
+    Safari copy the address bar. That behaviour change belongs in the browser; see
+    <a href="../SPEC.md">SPEC.md</a> and the per-browser notes in
+    <code>chromium/</code>, <code>firefox/</code> and <code>webkit/</code>.
+    Serve the repository root over HTTP to use this demo, for example with
+    <code>python -m http.server</code>, then open <code>/demo/</code>.
+  </div>
+
+  <noscript><p>This demo needs JavaScript (the reference formatter runs locally in your browser; nothing is sent anywhere).</p></noscript>
+
+  <script type="module">
+    import { formatUrlForCopy } from "../reference/javascript/unicode_url_copy.mjs";
+
+    const input = document.getElementById("input");
+    const output = document.getElementById("output");
+    const copyButton = document.getElementById("copy");
+    const status = document.getElementById("status");
+
+    function update() {
+      output.value = formatUrlForCopy(input.value);
+      status.textContent = "";
+    }
+
+    input.addEventListener("input", update);
+
+    for (const button of document.querySelectorAll("[data-sample]")) {
+      button.addEventListener("click", () => {
+        input.value = button.dataset.sample;
+        update();
+        input.focus();
+      });
+    }
+
+    copyButton.addEventListener("click", async () => {
+      if (!output.value) {
+        status.textContent = "Enter a URL first.";
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(output.value);
+        status.textContent = "Copied.";
+      } catch {
+        output.select();
+        const ok = document.execCommand("copy");
+        status.textContent = ok ? "Copied." : "Copy failed — select the output text and copy manually.";
+      }
+    });
+
+    // Start with the motivating example pre-filled.
+    input.value = document.querySelector("[data-sample]").dataset.sample;
+    update();
+  </script>
+</body>
+</html>
