@@ -13,10 +13,10 @@ The project changes only what is written as plain text during a complete address
 
 The current Chromium source tree contains:
 
-1. `components/omnibox/browser/omnibox_text_util.cc`, `omnibox::AdjustTextForCopy()`. The current source writes `base::UTF8ToUTF16(url_from_text->spec())` to the copied text in the complete URL, contextual-task replacement and recognized-URL paths. The neighbouring comments describe that output as canonical percent-escaped ASCII.
-2. `components/url_formatter/url_formatter.h`, `url_formatter::FormatUrl()`. Its contract says it is for safe display, converts an IDN A-label to Unicode when safe, and decodes percent-encoded UTF-8 in path/query components. It explicitly warns not to use display-formatted URLs for comparisons/security decisions.
+1. `components/omnibox/browser/omnibox_text_util.cc`, `omnibox::AdjustTextForCopy()`. The current source writes `base::UTF8ToUTF16(url_from_text->spec())` to the copied text in the unmodified-page, contextual-task replacement and recognized-URL paths. It receives only `sel_min` (minimum of the selection), so a partial copy starting at position 0 is indistinguishable from a complete copy inside this function; completeness must be threaded in from callers (desktop Views `IsSelectAll()`, the webui popup handler's select-all computation, the iOS selected-text range). The desktop copy path writes only the adjusted plain text to the clipboard — the separate `GURL` result feeds copy-event notification and drag handling, not a desktop clipboard URL flavour (iOS does write `UTTypeURL` separately).
+2. `components/url_formatter/url_formatter.h`, `url_formatter::FormatUrl()`. Its contract says it is for safe display, converts an IDN A-label to Unicode when safe, and decodes percent-encoded UTF-8 in path/query components. It explicitly warns not to use display-formatted URLs for comparisons/security decisions. Its unescape parameter is `base::UnescapeRule::Type` (verified 2026-12-10), so `base::UnescapeRule::NORMAL` is the correct enumerator.
 
-Suggested integration: replace only the human-readable `text` assignment with a full, non-elided `url_formatter::FormatUrl(...)` result; retain the `GURL` untouched for native URL clipboard formats.
+Suggested integration: thread an explicit `is_complete_url_copy` flag through both `AdjustTextForCopy()` layers, and for complete copies only replace the human-readable `text` assignment with a full, non-elided `url_formatter::FormatUrl(...)` result; leave `url_from_text` untouched and keep canonical-spec text for every non-complete copy. See `chromium/INTEGRATION.md` for the caller inventory, blockers, and clipboard-format reality.
 
 Sources:
 
@@ -51,7 +51,7 @@ preserved verbatim):
   (Node 20+ and browsers), using strict `TextDecoder` UTF-8 validation and
   Unicode property escapes for the C/Z general-category filter.
 
-Both are tested against the same corpus (`tests/vectors.json`, 31 vectors)
+Both are tested against the same corpus (`tests/vectors.json`, 36 vectors)
 and must agree on every vector. Neither is a browser URL display formatter:
 in particular, neither decodes IDN hostnames. The `demo/` page runs the
 JavaScript formatter locally on user-entered text only.

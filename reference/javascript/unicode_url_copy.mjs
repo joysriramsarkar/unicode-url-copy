@@ -35,7 +35,10 @@ function isHexPair(value, start) {
  * Marks (Mn/Mc/Me), including Indic vowel signs and viramas, are allowed.
  * Join controls U+200C/U+200D are allowed because some scripts use them for
  * orthographic shaping. Other Unicode control/format/private/unassigned
- * characters and separators remain percent-encoded. A production browser
+ * characters and separators remain percent-encoded. Characters that mimic
+ * browser security UI (lock/key emoji), the U+FFFD replacement character
+ * (which would mask malformed input), the combining grapheme joiner and
+ * Unicode tag characters also remain encoded. A production browser
  * should use its existing URL display security policy instead.
  */
 function isUnicodeSafeForReference(ch) {
@@ -46,6 +49,23 @@ function isUnicodeSafeForReference(ch) {
 
   // Unicode noncharacters: FDD0..FDEF and the last two code points of each plane.
   if ((cp >= 0xfdd0 && cp <= 0xfdef) || (cp & 0xffff) === 0xfffe || (cp & 0xffff) === 0xffff) {
+    return false;
+  }
+
+  // Security/appearance-sensitive code points the reference keeps encoded:
+  // lock and key emoji can mimic browser security UI; U+FFFD would mask
+  // malformed input; U+034F is a default-ignorable combining mark; tag
+  // characters (U+E0001, U+E0020..U+E007F) are invisible format characters.
+  if (
+    cp === 0x034f ||
+    cp === 0xfffd ||
+    cp === 0x1f510 ||
+    cp === 0x1f511 ||
+    cp === 0x1f512 ||
+    cp === 0x1f513 ||
+    cp === 0xe0001 ||
+    (cp >= 0xe0020 && cp <= 0xe007f)
+  ) {
     return false;
   }
 

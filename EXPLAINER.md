@@ -43,11 +43,13 @@ The special behaviour applies to a complete recognized URL, not arbitrary text o
 
 Recommended values for a complete URL copy:
 
-- `text/plain`: the complete, human-readable Unicode URL.
-- `text/uri-list`: canonical URL, where supported.
-- Native OS URL flavour: canonical URL and established metadata.
+- `text/plain`: the complete, human-readable Unicode URL. **This is the first implementation target.**
+- `text/uri-list`: canonical URL, where a platform copy path already writes it (optional future enhancement).
+- Native OS URL flavour: canonical URL and established metadata, where already exposed (Chromium iOS already does this via `UTTypeURL`).
 
-This lets a text editor show the Unicode URL while URL-aware applications retain a robust machine-readable value. There is an unavoidable platform caveat: a receiving app chooses which clipboard representation to consume. The source browser can provide the right formats, but cannot force every destination app to choose `text/plain`.
+Two reality checks shape the rollout. First, what a browser writes today differs by platform: Chromium's desktop omnibox copy path writes only the adjusted plain text (its separate URL result currently feeds events/drag handling), whereas Chromium iOS writes plain text and a canonical URL representation side by side. The proposal therefore changes the plain-text value first and treats additional desktop clipboard formats as separate, platform-tested work. Second, completeness cannot be inferred from where a selection starts: an implementation must be told whether the selection covers the whole address-bar text (for example via `IsSelectAll()`), because a partial copy can also start at the beginning.
+
+This lets a text editor show the Unicode URL while URL-aware applications retain a robust machine-readable value where such a representation exists. There is an unavoidable platform caveat: a receiving app chooses which clipboard representation to consume. The source browser can provide the right formats, but cannot force every destination app to choose `text/plain`.
 
 ## Why not an extension or userscript?
 

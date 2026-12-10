@@ -14,7 +14,7 @@ Define or discuss interoperable guidance for complete address-bar URL copying:
 - place a safe, complete display-formatted IRI in `text/plain`;
 - preserve canonical URL data in URL-aware clipboard formats;
 - reuse the browser's existing IDN spoof checks and display rules;
-- preserve partial selections exactly;
+- preserve partial selections exactly, distinguishing complete from partial copies by the selection's extent (a selection starting at position 0 is not necessarily complete);
 - do not decode reserved ASCII escapes indiscriminately.
 
 ## Prior art

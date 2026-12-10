@@ -2,6 +2,30 @@
 
 Unicode URL Copy is a clipboard presentation change. It must not weaken URL parsing, origin handling, IDN spoof checks or navigation safety.
 
+## Reporting a vulnerability
+
+Please **do not** open a public issue for a security vulnerability (this
+includes IDN-spoofing bypasses, clipboard-format confusion that could leak
+credentials, or formatter bugs that turn encoded delimiters into URL syntax).
+
+Report it privately instead:
+
+- Preferred: GitHub **Security → Report a vulnerability** (private security
+  advisory) on this repository, if enabled for your view; otherwise
+- Email the maintainer: joysriram.sarkar.56@gmail.com
+
+Please include: the affected component (reference formatter, demo, or a
+specific browser integration note/patch), the exact input string, the
+expected and actual outputs, and why you believe it is a security issue.
+Do **not** include real credentials, tokens, or private browsing URLs in a
+report — use a minimal synthetic example host such as `example.test`.
+Acknowledgement is best-effort; premature public disclosure before a fix or
+a documented wontfix decision helps attackers more than users.
+
+Note: this repository contains no production browser code. Reports about
+Chrome, Firefox or Safari proper should also be sent to that vendor's
+security programme.
+
 ## Threats and mitigations
 
 ### 1. Homograph and mixed-script domains
@@ -26,7 +50,7 @@ Unicode URL Copy is a clipboard presentation change. It must not weaken URL pars
 
 **Threat:** Directional controls and invisible formatting characters can make a URL appear different from its underlying order.
 
-**Mitigation:** Follow the browser's established display safety policy for bidi controls, zero-width/invisible characters and Unicode noncharacters. Do not create a more permissive policy for copying. Do not indiscriminately block script marks needed for shaping or conjunct formation.
+**Mitigation:** Follow the browser's established display safety policy for bidi controls, zero-width/invisible characters and Unicode noncharacters. Do not create a more permissive policy for copying. Do not indiscriminately block script marks needed for shaping or conjunct formation. In particular, the reference formatters additionally keep the following encoded even where their Unicode category would otherwise allow decoding: lock/key emoji (U+1F510–U+1F513) and other characters that mimic browser security UI such as a padlock, the replacement character U+FFFD (which would mask malformed input), the default-ignorable combining grapheme joiner U+034F, and Unicode tag characters (U+E0001, U+E0020–U+E007F). See the `lock-emoji-remains-escaped`, `replacement-char-remains-escaped`, `tag-character-remains-escaped`, `zero-width-space-remains-escaped` and `combining-grapheme-joiner-remains-escaped` vectors. A browser implementation using its own display formatter (for example Chromium `FormatUrl()`) must confirm what that formatter does with such characters during security review before landing, rather than assuming it matches the reference policy.
 
 ### 5. Combining marks and script shaping
 

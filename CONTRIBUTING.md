@@ -37,7 +37,7 @@ Include both ordinary and adversarial cases. Do not add live personal URLs or UR
 
 ## Browser test reports
 
-A useful report includes browser name, exact version/build, operating system and version, whether the whole URL or a partial selection was copied, clipboard formats inspected, and the exact test vector ID. Do not attach private browsing URLs.
+A useful report includes browser name, exact version/build, operating system and version, whether the whole URL or a partial selection was copied, clipboard formats inspected, and the exact test vector ID. Do not attach private browsing URLs. Use the browser test report issue template (`.github/ISSUE_TEMPLATE/browser_test_report.yml`) and record results in `docs/BROWSER_TEST_MATRIX.md`. For security vulnerabilities, follow `SECURITY.md` instead of opening a public issue, and follow `CODE_OF_CONDUCT.md` in all project spaces.
 
 ## Standards contributions
 

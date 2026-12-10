@@ -1,0 +1,49 @@
+name: Reference formatter bug
+description: Report a bug in the Python or JavaScript reference formatter
+title: "[formatter] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: impl
+    attributes:
+      label: Which implementation?
+      options:
+        - Python (reference/python)
+        - JavaScript (reference/javascript)
+        - Both
+        - Demo page (demo/)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Runtime version
+      placeholder: e.g. Python 3.12.4 / Node 20.11.0, and OS
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input URL
+      description: Use only synthetic example.test URLs. Never include credentials, tokens, or private URLs.
+      placeholder: https://example.test/…
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected output
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual output
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does this case matter?
+      description: Which SPEC.md / SECURITY.md rule does the actual output violate?
+      placeholder: e.g. Decodes %2F into a delimiter, strips a combining mark, mishandles the authority…

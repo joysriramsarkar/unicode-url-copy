@@ -4,6 +4,60 @@ All notable changes to this project are documented here. This project
 follows [semantic versioning](https://semver.org/) for the specification and
 reference implementations.
 
+## [0.2.0] — Unreleased (browser integration milestone)
+
+External review (rated the v0.1.0 package 7.5/10 as a proposal) identified
+two Chromium-critical issues; this section records what was fixed in the
+proposal/reference material. **No browser result is claimed:** the Chromium
+patch is still unbuilt and no real-browser matrix entries exist yet (see
+`docs/BROWSER_TEST_MATRIX.md`).
+
+### Fixed
+
+- **Complete vs partial copies:** Chromium's `AdjustTextForCopy()` receives
+  only `sel_min`, which cannot distinguish a complete copy from a partial
+  copy starting at position 0. The candidate patch now threads an explicit
+  `is_complete_url_copy` flag from callers that know the select-all state
+  (Views `IsSelectAll()`, webui popup `is_select_all`, iOS whole-document
+  range), and display formatting applies only to complete copies. All other
+  copies keep today's canonical text byte-for-byte.
+- **Clipboard-format reality:** `SPEC.md` §3.6 and related docs now state
+  that the first implementation targets `text/plain` only. Verified against
+  Chromium source: the desktop copy path writes no `text/uri-list`/native
+  URL flavour today (its URL result feeds events/drag), while iOS already
+  writes `UTTypeURL` separately. Additional formats are documented as
+  future, per-platform work.
+- **Patch API verification:** `FormatUrl()`'s unescape parameter is
+  `base::UnescapeRule::Type`; the patch's `base::UnescapeRule::NORMAL` was
+  confirmed correct against `url_formatter.h` (`net::UnescapeRule` would
+  not compile there). The updated patch applies cleanly to copies of the
+  seven inspected current-main files; it remains unbuilt, with remaining
+  callers (WebUI toolbar mojom, unit-test call sites, Android) listed as
+  blockers in the patch header.
+
+### Added
+
+- Security vectors and formatter hardening: lock/key emoji (U+1F510–U+1F513),
+  U+FFFD, Unicode tag characters, zero-width space and U+034F now remain
+  encoded in both reference formatters (36 shared vectors).
+- Proposed Chromium regression tests in `chromium/tests/`, including
+  complete/incomplete copy cases and a lock-emoji case designed to fail
+  loudly for security review if `FormatUrl()` decodes it.
+- `docs/BROWSER_TEST_MATRIX.md` (browser-level test record incl. Firefox
+  preference on/off), `ROADMAP.md`.
+- GitHub community files: `CODE_OF_CONDUCT.md`, issue templates (browser
+  test report, formatter bug), PR template, vulnerability-reporting
+  instructions in `SECURITY.md`, CI/license badges in `README.md`.
+
+### Still pending for a browser-ready claim
+
+- Build the Chromium patch in a real checkout (after completing the
+  remaining callers), run the proposed unit tests and per-OS clipboard
+  tests, and record exact builds in the browser matrix.
+- Real Firefox enabled/disabled matrix results (the manual Bengali
+  observation remains a single-machine note until reproduced).
+- Security review of `FormatUrl()` handling of sensitive characters.
+
 ## [0.1.0] — 2026-12-10
 
 First complete, self-consistent release of the proposal package and the

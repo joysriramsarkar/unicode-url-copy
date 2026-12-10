@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability reporting
+    url: https://github.com/joysriramsarkar/unicode-url-copy/blob/main/SECURITY.md#reporting-a-vulnerability
+    about: Please use the private reporting channels in SECURITY.md, not a public issue.

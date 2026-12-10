@@ -22,7 +22,7 @@ Official docs: https://source.firefox.dev/docs/browser/urlbar/preferences.html
 4. If the behaviour passes security and compatibility review, propose making the preference default `true`.
 5. Add the shared vectors as regression tests where appropriate.
 
-The project's author manually reports successful copying of complex Bengali conjuncts with the preference enabled. This is a useful real-world observation; upstream tests are still needed.
+The project's author manually reports successful copying of complex Bengali conjuncts with the preference enabled. This is a useful real-world observation; upstream tests are still needed. Status: **not yet reproduced as matrix entries** — recording the shared corpus with the preference enabled *and* disabled, exact builds, partial-selection cases and inspected clipboard flavours in `../docs/BROWSER_TEST_MATRIX.md` remains pending (v0.2.0 roadmap item), so no Firefox compatibility claim beyond that single manual observation should be made yet.
 
 ## Do not assume
 

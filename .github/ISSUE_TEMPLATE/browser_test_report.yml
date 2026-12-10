@@ -1,0 +1,74 @@
+name: Browser clipboard test report
+description: Share a real-browser copy/paste result for the compatibility matrix
+title: "[browser-test] "
+labels: ["browser-testing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing in a real browser. Please use only the shared test
+        vectors or synthetic `example.test` URLs — never real URLs containing
+        credentials, tokens, or private query data. Record what the clipboard
+        actually contains, not only what a paste target displayed.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version/build
+      placeholder: e.g. Firefox 140.0.2, Chrome 138.0.7204.169 (64-bit)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+      placeholder: e.g. Windows 11 24H2, Ubuntu 24.04, macOS 15.5, Android 15
+    validations:
+      required: true
+  - type: dropdown
+    id: selection
+    attributes:
+      label: What was selected before copying?
+      options:
+        - Complete URL (select-all / copy-address command)
+        - Partial selection starting at the beginning
+        - Partial selection in the middle or at the end
+        - Search/query text (not a URL)
+    validations:
+      required: true
+  - type: input
+    id: vector
+    attributes:
+      label: Test vector ID or URL used
+      placeholder: e.g. bn-wikipedia-mount-rushmore, or the exact synthetic URL
+    validations:
+      required: true
+  - type: dropdown
+    id: firefox-pref
+    attributes:
+      label: Firefox preference (only if testing Firefox)
+      options:
+        - Not applicable (not Firefox)
+        - browser.urlbar.decodeURLsOnCopy = false (default)
+        - browser.urlbar.decodeURLsOnCopy = true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected plain-text result
+      placeholder: The readable Unicode URL the copy should produce
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual clipboard plain text
+      placeholder: Paste the exact text you received here. Use a synthetic URL, never a private one.
+    validations:
+      required: true
+  - type: textarea
+    id: flavours
+    attributes:
+      label: Clipboard formats inspected and paste targets used
+      description: e.g. plain-text editor received X; browser address bar received Y; inspected with … (tool/OS clipboard viewer)
+      placeholder: List each format inspected (text/plain, text/uri-list, native URL flavour) and its value, plus the apps you pasted into.
+    validations:
+      required: true

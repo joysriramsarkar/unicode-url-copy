@@ -1,12 +1,56 @@
-# Candidate patch against the Chromium HEAD source shape inspected for Unicode URL Copy.
-# Base file blob: components/omnibox/browser/omnibox_text_util.cc
-#   8203a5a643ecfb0afc41ba04a6322ace6821b7af
-# This patch is NOT built or tested. Rebase and add regression tests before use.
+# Candidate patch against the Chromium main source shape inspected on
+# 2026-12-10 (fetched from chromium/chromium main:
+# components/omnibox/browser/omnibox_text_util.{h,cc},
+# components/url_formatter/url_formatter.h,
+# chrome/browser/ui/omnibox/omnibox_edit_model.{h,cc},
+# chrome/browser/ui/views/omnibox/omnibox_view_views.cc,
+# chrome/browser/ui/webui/omnibox_popup/omnibox_popup_handler.cc,
+# ios/chrome/browser/omnibox/model/omnibox_text_controller.mm).
+#
+# Design (verified against that source):
+# - omnibox::AdjustTextForCopy() receives only `sel_min` (the minimum of the
+#   selection). `sel_min == 0` cannot distinguish a complete URL copy from a
+#   partial copy that starts at the beginning, so both AdjustTextForCopy()
+#   layers gain an explicit `bool is_complete_url_copy`, computed by callers
+#   from their select-all state (Views: IsSelectAll(); webui popup handler:
+#   its existing is_select_all local; iOS: selectedTextRange covering the
+#   whole text input).
+# - Only complete URL copies use url_formatter::FormatUrl() display
+#   formatting for the plain text. Every other copy keeps the existing
+#   canonical GURL::spec() text byte-for-byte, including the pre-existing
+#   sel_min==0 substitution behaviour for from-the-start selections.
+# - url_from_text / write_url semantics are unchanged. No clipboard formats
+#   beyond the returned plain text are added by this patch: the desktop
+#   Views copy path writes only that text (its URL/drag consumers are
+#   separate), while the iOS path already writes UTTypeURL separately from
+#   the same url_from_text. text/uri-list and native-URL clipboard writing
+#   on desktop/windows are future enhancements, not part of this change.
+# - base::UnescapeRule is the type of FormatUrl()'s unescape parameter in
+#   url_formatter.h (base::UnescapeRule::Type); net::UnescapeRule is a
+#   different enum and would not compile here.
+#
+# This patch is NOT built or tested. BLOCKERS before it can compile, let
+# alone land:
+# - chrome/browser/ui/views/toolbar/webui_toolbar_web_view.cc calls the
+#   edit-model wrapper with only a mojom-supplied selection_start; the
+#   mojom AdjustOmniboxTextForCopy interface must also carry the selection
+#   end (or an is_select_all flag) from the JS toolbar.
+# - components/omnibox/browser/omnibox_text_util_unittest.cc and
+#   chrome/browser/ui/views/toolbar/webui_test_utils.cc call sites need the
+#   new boolean argument (mechanical; see ../tests/ for proposed cases).
+# - The Android edit-model caller in the checkout under test must pass its
+#   select-all state.
+# - Verify in a real checkout: GN deps (components/omnibox/browser/BUILD.gn
+#   for url_formatter), FormatUrlTypes/UnescapeRule values, and FormatUrl()
+#   handling of security-sensitive characters (lock emoji etc., see
+#   ../../SECURITY.md) with Chromium security reviewers.
+# - Rebase, build, add the regression tests in ../tests/, and run desktop
+#   clipboard tests on Windows/macOS/Linux plus Android/iOS separately.
 
 diff --git a/components/omnibox/browser/omnibox_text_util.cc b/components/omnibox/browser/omnibox_text_util.cc
 --- a/components/omnibox/browser/omnibox_text_util.cc
 +++ b/components/omnibox/browser/omnibox_text_util.cc
-@@ -9,6 +9,7 @@
+@@ -5,6 +5,7 @@
  #include "components/omnibox/browser/omnibox_text_util.h"
  
  #include "base/i18n/rtl.h"
@@ -14,29 +58,22 @@ diff --git a/components/omnibox/browser/omnibox_text_util.cc b/components/omnibo
  #include "base/strings/strcat.h"
  #include "base/strings/string_util.h"
  #include "base/strings/utf_string_conversions.h"
-@@ -16,18 +17,36 @@
- #include "components/contextual_tasks/public/features.h"
- #include "components/omnibox/browser/autocomplete_classifier.h"
- #include "components/omnibox/browser/autocomplete_match.h"
- #include "components/omnibox/browser/location_bar_model_util.h"
+@@ -16,5 +17,6 @@
  #include "components/omnibox/browser/omnibox_client.h"
  #include "components/strings/grit/components_strings.h"
 +#include "components/url_formatter/url_formatter.h"
  #include "components/web_distiller/core/url_constants.h"
  #include "components/web_distiller/core/url_utils.h"
  #include "content/public/common/url_constants.h"
- #include "third_party/metrics_proto/omnibox_event.pb.h"
- #include "ui/base/l10n/l10n_util.h"
- #include "url/gurl.h"
- #include "url/url_constants.h"
- 
+@@ -25,3 +27,30 @@
  namespace omnibox {
-+
+ 
 +namespace {
 +
 +// Formats a complete URL for human-readable clipboard text. Keep the GURL
 +// itself canonical; this formatted value is for display only and must never
 +// be used for security comparisons or navigation decisions.
++// `base::UnescapeRule` is the type of FormatUrl()'s unescape parameter.
 +std::u16string FormatUrlForClipboard(const GURL& url) {
 +  return url_formatter::FormatUrl(
 +      url,
@@ -47,49 +84,187 @@ diff --git a/components/omnibox/browser/omnibox_text_util.cc b/components/omnibo
 +      nullptr);
 +}
 +
++// Complete URL copies use the display formatter; all other copies keep the
++// existing canonical GURL::spec() text byte-for-byte.
++std::u16string TextForUrlCopy(const GURL& url, bool is_complete_url_copy) {
++  if (is_complete_url_copy) {
++    return FormatUrlForClipboard(url);
++  }
++  return base::UTF8ToUTF16(url.spec());
++}
++
 +}  // namespace
- 
++
  // LINT.IfChange(StripJavascriptSchemas)
- std::u16string StripJavascriptSchemas(const std::u16string& text) {
-@@ -202,6 +221,6 @@ void AdjustTextForCopy(
-   *url_from_text = GetUrlForCopyOfUnmodifiedText(
-       navigation_entry_url, contextual_tasks_inner_frame_url);
-   *write_url = true;
--  *text = base::UTF8ToUTF16(url_from_text->spec());
-+  *text = FormatUrlForClipboard(*url_from_text);
-   return;
- }
-@@ -242,8 +261,8 @@ void AdjustTextForCopy(
-   GURL replacement_url = location_bar_model::AdjustContextualTasksURLForCopy(
-       *url_from_text, contextual_tasks_inner_frame_url);
+@@ -170,4 +196,5 @@
+ void AdjustTextForCopy(
+     int sel_min,
++    bool is_complete_url_copy,
+     std::u16string* text,
+     bool has_user_modified_text,
+@@ -198,7 +225,7 @@
+   if (!has_user_modified_text) {
+     *url_from_text = GetUrlForCopyOfUnmodifiedText(
+         navigation_entry_url, contextual_tasks_inner_frame_url);
+     *write_url = true;
+-    *text = base::UTF8ToUTF16(url_from_text->spec());
++    *text = TextForUrlCopy(*url_from_text, is_complete_url_copy);
+     return;
+   }
+@@ -238,6 +265,6 @@
    if (replacement_url.is_valid()) {
      *url_from_text = replacement_url;
 -    *text = base::UTF8ToUTF16(url_from_text->spec());
-+    *text = FormatUrlForClipboard(*url_from_text);
++    *text = TextForUrlCopy(*url_from_text, is_complete_url_copy);
      // In order for "origin-swapping" to work properly, we need to ensure that
      // callers interpret the copied text as "plain text" content.
      *write_url = false;
-@@ -283,7 +302,7 @@ void AdjustTextForCopy(
-   // If the URL derived from `text` is valid, mark `write_url` true, and modify
-   // `text` to contain the canonical URL spec with non-ASCII characters escaped.
+@@ -276,7 +303,8 @@
+   // If the URL derived from |text| is valid, mark |write_url| true, and modify
+-  // |text| to contain the canonical URL spec with non-ASCII characters escaped.
++  // |text| to contain TextForUrlCopy(): the display-formatted URL for a
++  // complete copy, or the canonical URL spec otherwise.
    if (url_from_text->is_valid()) {
      *write_url = true;
 -    *text = base::UTF8ToUTF16(url_from_text->spec());
-+    *text = FormatUrlForClipboard(*url_from_text);
++    *text = TextForUrlCopy(*url_from_text, is_complete_url_copy);
    }
  }
-
 diff --git a/components/omnibox/browser/omnibox_text_util.h b/components/omnibox/browser/omnibox_text_util.h
 --- a/components/omnibox/browser/omnibox_text_util.h
 +++ b/components/omnibox/browser/omnibox_text_util.h
-@@ -77,7 +77,8 @@
+@@ -67,13 +67,17 @@
+ // |sel_min| gives the minimum of the selection, e.g. min(sel_start, sel_end).
+ // |text| is the currently selected text, and may be modified by this method.
+ // |url_from_text| is the GURL interpretation of the selected text, and may
+ // be used for drag-and-drop models or writing hyperlink data types to
+ // system clipboards.
++// |is_complete_url_copy| is true only when the selection covers the entire
++// omnibox text. `sel_min` alone cannot distinguish that from a partial copy
++// starting at the beginning, so callers must pass their select-all state.
+ //
  // If the copied text is interpreted as a URL:
- // - `write_url` is set to true.
- // - `url_from_text` is set to the URL.
--// - `text` is set to the URL's spec. The output will be pure ASCII and
--//   %-escaped, since canonical URLs are always encoded to ASCII.
-+// - `text` is set to a complete, human-readable display representation of the
-+//   URL for plain-text clipboard use. `url_from_text` remains canonical and is
-+//   used for URL-aware clipboard formats.
+ //  - |write_url| is set to true.
+ //  - |url_from_text| is set to the URL.
+-//  - |text| is set to the URL's spec. The output will be pure ASCII and
+-//    %-escaped, since canonical URLs are always encoded to ASCII.
++//  - |text| is set from the URL: for a complete copy it is the safe
++//    display-formatted URL; otherwise it is the URL's spec (pure ASCII and
++//    %-escaped, since canonical URLs are always encoded to ASCII).
  //
  // If the copied text is *NOT* interpreted as a URL:
+@@ -89,4 +92,5 @@
+ void AdjustTextForCopy(
+     int sel_min,
++    bool is_complete_url_copy,
+     std::u16string* text,
+     bool has_user_modified_text,
+diff --git a/chrome/browser/ui/omnibox/omnibox_edit_model.h b/chrome/browser/ui/omnibox/omnibox_edit_model.h
+--- a/chrome/browser/ui/omnibox/omnibox_edit_model.h
++++ b/chrome/browser/ui/omnibox/omnibox_edit_model.h
+@@ -174,3 +174,5 @@
+   // |sel_min| gives the minimum of the selection, e.g. min(sel_start, sel_end).
++  // |is_complete_url_copy| is true only for a selection covering all text;
++  // Unicode display formatting is applied only then.
+   // |text| is the currently selected text, and may be modified by this method.
+   // |url_from_text| is the GURL interpretation of the selected text, and may
+@@ -185,6 +187,7 @@
+   //  - |write_url| is set to true.
+   //  - |url_from_text| is set to the URL.
+-  //  - |text| is set to the URL's spec. The output will be pure ASCII and
+-  //    %-escaped, since canonical URLs are always encoded to ASCII.
++  //  - |text| is set from the URL: for a complete copy it is the safe
++  //    display-formatted URL; otherwise it is the URL's spec (pure ASCII and
++  //    %-escaped, since canonical URLs are always encoded to ASCII).
+   //
+   // If the copied text is *NOT* interpreted as a URL:
+@@ -192,3 +195,4 @@
+   void AdjustTextForCopy(int sel_min,
++                         bool is_complete_url_copy,
+                          std::u16string* text,
+                          GURL* url_from_text,
+diff --git a/chrome/browser/ui/omnibox/omnibox_edit_model.cc b/chrome/browser/ui/omnibox/omnibox_edit_model.cc
+--- a/chrome/browser/ui/omnibox/omnibox_edit_model.cc
++++ b/chrome/browser/ui/omnibox/omnibox_edit_model.cc
+@@ -512,9 +512,10 @@
+ void OmniboxEditModel::AdjustTextForCopy(int sel_min,
++                                         bool is_complete_url_copy,
+                                          std::u16string* text,
+                                          GURL* url_from_text,
+                                          bool* write_url) {
+   omnibox::AdjustTextForCopy(
+-      sel_min, text,
++      sel_min, is_complete_url_copy, text,
+       /*has_user_modified_text=*/user_input_in_progress_ ||
+           (*text != display_text_ && *text != url_for_editing_),
+       is_keyword_selected(),
+diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
+--- a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
++++ b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
+@@ -2499,6 +2499,7 @@
+   GURL url;
+   bool write_url = false;
+-  controller()->edit_model()->AdjustTextForCopy(GetSelectedRange().GetMin(),
+-                                                text, &url, &write_url);
++  controller()->edit_model()->AdjustTextForCopy(
++      GetSelectedRange().GetMin(), /*is_complete_url_copy=*/IsSelectAll(),
++      text, &url, &write_url);
+   if (IsSelectAll()) {
+     UMA_HISTOGRAM_COUNTS_1M(OmniboxEditModel::kCutOrCopyAllTextHistogram, 1);
+@@ -2537,7 +2538,8 @@
+   GURL url;
+   bool write_url;
+   std::u16string selected_text(GetSelectedText());
+-  controller()->edit_model()->AdjustTextForCopy(
+-      GetSelectedRange().GetMin(), &selected_text, &url, &write_url);
++  controller()->edit_model()->AdjustTextForCopy(
++      GetSelectedRange().GetMin(), /*is_complete_url_copy=*/IsSelectAll(),
++      &selected_text, &url, &write_url);
+   data->SetString(selected_text);
+   if (write_url && url.is_valid()) {
+@@ -2556,8 +2558,9 @@
+   std::u16string selected_text(GetSelectedText());
+   GURL url;
+   bool write_url;
+-  controller()->edit_model()->AdjustTextForCopy(
+-      GetSelectedRange().GetMin(), &selected_text, &url, &write_url);
++  controller()->edit_model()->AdjustTextForCopy(
++      GetSelectedRange().GetMin(), /*is_complete_url_copy=*/IsSelectAll(),
++      &selected_text, &url, &write_url);
+   if (write_url) {
+     *drag_operations |= ui::DragDropTypes::DRAG_LINK;
+   }
+diff --git a/chrome/browser/ui/webui/omnibox_popup/omnibox_popup_handler.cc b/chrome/browser/ui/webui/omnibox_popup/omnibox_popup_handler.cc
+--- a/chrome/browser/ui/webui/omnibox_popup/omnibox_popup_handler.cc
++++ b/chrome/browser/ui/webui/omnibox_popup/omnibox_popup_handler.cc
+@@ -504,6 +504,7 @@
+   GURL url;
+   bool write_url = false;
+-  controller_->edit_model()->AdjustTextForCopy(sel_min, &u16_selected_text,
+-                                               &url, &write_url);
++  controller_->edit_model()->AdjustTextForCopy(
++      sel_min, /*is_complete_url_copy=*/is_select_all, &u16_selected_text,
++      &url, &write_url);
+ 
+   if (is_select_all) {
+diff --git a/ios/chrome/browser/omnibox/model/omnibox_text_controller.mm b/ios/chrome/browser/omnibox/model/omnibox_text_controller.mm
+--- a/ios/chrome/browser/omnibox/model/omnibox_text_controller.mm
++++ b/ios/chrome/browser/omnibox/model/omnibox_text_controller.mm
+@@ -746,8 +746,16 @@
+   GURL URL;
+   bool writeURL = false;
+ 
++  // Complete only when the selected range is the whole document (or the
++  // pre-edit text, which is always the whole field contents). The `||`
++  // short-circuits, so selectedRange is not dereferenced while pre-editing.
++  bool isCompleteURLCopy =
++      [textInput isPreEditing] ||
++      ([selectedRange start] == [textInput beginningOfDocument] &&
++       [selectedRange end] == [textInput endOfDocument]);
++
+   omnibox::AdjustTextForCopy(
+-      startLocation, &text,
++      startLocation, isCompleteURLCopy, &text,
+       /*has_user_modified_text=*/_omniboxTextModel->user_input_in_progress ||
+           text != _omniboxTextModel->url_for_editing,
+       /*is_keyword_selected=*/false,

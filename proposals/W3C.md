@@ -17,7 +17,7 @@ Discuss guidance for user-agent chrome (not web-page script) when copying a comp
 
 ## Existing specification hook
 
-The Clipboard API lists `text/uri-list` among optional clipboard types that user agents may expose when the corresponding native clipboard type exists. The proposal builds on multi-format clipboard data, but does not assume that all platforms support identical flavours.
+The Clipboard API lists `text/uri-list` among optional clipboard types that user agents may expose when the corresponding native clipboard type exists. The proposal builds on multi-format clipboard data, but does not assume that all platforms support identical flavours. Browser reality today is uneven: Chromium's desktop omnibox copy writes only plain text, while Chromium iOS writes plain text plus a canonical URL representation — which is why the first implementation step proposed here is the plain-text value, with additional representations treated as per-platform follow-ups rather than assumed.
 
 ## Questions
 

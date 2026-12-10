@@ -29,8 +29,8 @@ Firefox-এর `about:config`-এ `browser.urlbar.decodeURLsOnCopy` চালু
 - URL parsing বা internal canonical representation বদলানো হবে না।
 - Browser-এর নিজস্ব নিরাপদ URL display formatter পুনর্ব্যবহার করতে হবে।
 - সম্পূর্ণ URL কপি করলে readable Unicode `text/plain`-এ থাকবে।
-- `text/uri-list` ও native URL format-এ canonical URL রাখা যেতে পারে।
-- আংশিক selection হুবহু কপি হবে।
+- `text/uri-list` ও native URL format-এ canonical URL রাখা যেতে পারে **যেখানে platform-এর copy path ইতিমধ্যে তেমন format লেখে** — প্রথম Chromium implementation-এর লক্ষ্য শুধু `text/plain` (desktop-এ বর্তমানে অন্য format লেখাই হয় না; iOS-এ `UTTypeURL` আলাদাভাবে লেখা হয়)।
+- আংশিক selection হুবহু কপি হবে। সম্পূর্ণ কপি চেনার জন্য selection-এর শুরুর অবস্থানই যথেষ্ট নয় — পুরো selection extent / select-all অবস্থা জানতে হবে।
 - `%2F`, `%3F`, `%23`, `%20`, `%25`-এর মতো ASCII escapes নির্বিচারে ডিকোড করা যাবে না।
 - IDN spoofing check কখনো বাদ দেওয়া যাবে না।
 
@@ -43,7 +43,7 @@ Firefox-এর `about:config`-এ `browser.urlbar.decodeURLsOnCopy` চালু
 - [reference/python/](reference/python/): পরীক্ষাযোগ্য Python reference formatter
 - [reference/javascript/](reference/javascript/): একই formatter-এর JavaScript সংস্করণ (একই test vectors-এ যাচাই করা)
 - [demo/](demo/): browser demo — পেজে entered text রূপান্তর করে দেখায়; কোনো browser-এর address-bar copy আচরণ বদলায় না
-- [tests/](tests/): বাংলা ও অন্যান্য ভাষার test vectors (মোট ৩১টি)
+- [tests/](tests/): বাংলা ও অন্যান্য ভাষার test vectors (মোট ৩৬টি)
 - [proposals/](proposals/): browser vendor ও standards group-এ পাঠানোর draft
 
 ## চালানো

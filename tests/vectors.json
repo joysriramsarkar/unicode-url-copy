@@ -215,5 +215,40 @@
     "input": "https://example.test/%E0%A6%AE%",
     "expected": "https://example.test/ম%",
     "note": "A trailing lone percent sign (no hex pair) is preserved while the valid sequence before it decodes."
+  },
+  {
+    "id": "lock-emoji-remains-escaped",
+    "category": "Security UI mimicry",
+    "input": "https://example.test/%F0%9F%94%92",
+    "expected": "https://example.test/%F0%9F%94%92",
+    "note": "U+1F512 LOCK can mimic browser security UI (a padlock) when rendered as an emoji; the conservative reference formatter keeps lock/key emoji encoded even though ordinary emoji such as U+1F600 decode."
+  },
+  {
+    "id": "replacement-char-remains-escaped",
+    "category": "Malformed input masking",
+    "input": "https://example.test/%EF%BF%BD",
+    "expected": "https://example.test/%EF%BF%BD",
+    "note": "U+FFFD REPLACEMENT CHARACTER stays encoded so it cannot mask malformed UTF-8 as if it were literal text."
+  },
+  {
+    "id": "tag-character-remains-escaped",
+    "category": "Invisible characters",
+    "input": "https://example.test/%F3%A0%81%A7abc",
+    "expected": "https://example.test/%F3%A0%81%A7abc",
+    "note": "U+E0067 TAG LATIN SMALL LETTER G is an invisible Unicode tag character and stays encoded."
+  },
+  {
+    "id": "zero-width-space-remains-escaped",
+    "category": "Invisible characters",
+    "input": "https://example.test/a%E2%80%8Bb",
+    "expected": "https://example.test/a%E2%80%8Bb",
+    "note": "U+200B ZERO WIDTH SPACE is a format character (unlike U+200C/U+200D, which scripts need for shaping) and stays encoded."
+  },
+  {
+    "id": "combining-grapheme-joiner-remains-escaped",
+    "category": "Default ignorable",
+    "input": "https://example.test/a%CD%8Fb",
+    "expected": "https://example.test/a%CD%8Fb",
+    "note": "U+034F COMBINING GRAPHEME JOINER is default-ignorable and can build confusable sequences; unlike ordinary combining marks needed by writing systems, it stays encoded."
   }
 ]

@@ -30,7 +30,10 @@ def _is_unicode_safe_for_reference(ch: str) -> bool:
     Marks (Mn/Mc/Me), including Indic vowel signs and viramas, are allowed.
     Join controls U+200C/U+200D are allowed because some scripts use them for
     orthographic shaping. Other Unicode control/format/private/unassigned
-    characters and separators remain percent-encoded. A production browser
+    characters and separators remain percent-encoded. Characters that mimic
+    browser security UI (lock/key emoji), the U+FFFD replacement character
+    (which would mask malformed input), the combining grapheme joiner and
+    Unicode tag characters also remain encoded. A production browser
     should use its existing URL display security policy instead.
     """
     cp = ord(ch)
@@ -39,6 +42,15 @@ def _is_unicode_safe_for_reference(ch: str) -> bool:
 
     # Unicode noncharacters: FDD0..FDEF and the last two code points of each plane.
     if 0xFDD0 <= cp <= 0xFDEF or (cp & 0xFFFF) in (0xFFFE, 0xFFFF):
+        return False
+
+    # Security/appearance-sensitive code points the reference keeps encoded:
+    # lock and key emoji can mimic browser security UI; U+FFFD would mask
+    # malformed input; U+034F is a default-ignorable combining mark; tag
+    # characters (U+E0001, U+E0020..U+E007F) are invisible format characters.
+    if cp in (0x034F, 0xFFFD, 0x1F510, 0x1F511, 0x1F512, 0x1F513):
+        return False
+    if cp == 0xE0001 or 0xE0020 <= cp <= 0xE007F:
         return False
 
     if cp in (0x200C, 0x200D):  # ZWNJ / ZWJ: preserve script shaping semantics.
